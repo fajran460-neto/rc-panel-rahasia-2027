@@ -1,0 +1,445 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin - Rasa & Cerita</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .bg-admin {
+      background: linear-gradient(135deg, #1A0811 0%, #2D101E 50%, #14060D 100%);
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(226, 153, 168, 0.2);
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body class="bg-admin text-[#F8E8EE] min-h-screen antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl border border-white/15 opacity-0 pointer-events-none transition-all duration-200"></div>
+
+  <!-- Header -->
+  <header class="border-b border-white/10 bg-black/25 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🛡️</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-white leading-tight">Panel Admin • Rasa &amp; Cerita</h1>
+          <p class="text-[11px] text-rose-200/75">Kontrol konten, harga, voucher, dan status Premium</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="AdminApp.exportConfig()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-stone-950 text-xs font-extrabold hover:opacity-95 transition">
+          ⬇️ Ekspor Konfigurasi
+        </button>
+        <a href="index.html" class="px-3.5 py-2 rounded-xl bg-white/10 text-rose-100 text-xs font-semibold hover:bg-white/20 transition">
+          ← Buka Aplikasi
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Ringkasan Statistik -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div class="card rounded-2xl p-4">
+        <div class="text-[11px] text-rose-200/75 font-medium">Total Pertanyaan</div>
+        <div id="stat-questions" class="text-2xl font-extrabold text-white mt-1">0</div>
+      </div>
+      <div class="card rounded-2xl p-4">
+        <div class="text-[11px] text-rose-200/75 font-medium">Kode Voucher Aktif</div>
+        <div id="stat-vouchers" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+      </div>
+      <div class="card rounded-2xl p-4">
+        <div class="text-[11px] text-rose-200/75 font-medium">Transaksi Tercatat</div>
+        <div id="stat-tx" class="text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+      </div>
+      <div class="card rounded-2xl p-4">
+        <div class="text-[11px] text-rose-200/75 font-medium">Status Pengguna Lokal</div>
+        <div id="stat-premium" class="text-lg font-extrabold text-rose-200 mt-1.5">Free</div>
+      </div>
+    </section>
+
+    <!-- Tab Navigasi -->
+    <nav class="flex flex-wrap gap-2 mb-5">
+      <button onclick="AdminApp.switchTab('questions')" data-tab="questions" class="tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#E299A8] text-[#2A0D19] transition">
+        💬 Kelola Pertanyaan
+      </button>
+      <button onclick="AdminApp.switchTab('pricing')" data-tab="pricing" class="tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white/10 text-rose-100 hover:bg-white/15 transition">
+        💰 Harga &amp; Voucher
+      </button>
+      <button onclick="AdminApp.switchTab('users')" data-tab="users" class="tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white/10 text-rose-100 hover:bg-white/15 transition">
+        👥 Pengguna &amp; Transaksi
+      </button>
+    </nav>
+
+    <!-- TAB 1: KELOLA PERTANYAAN -->
+    <section id="tab-questions" class="tab-panel card rounded-3xl p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Daftar Pertanyaan</h2>
+          <p class="text-xs text-rose-200/70">Pilih kategori lalu tambahkan atau hapus pertanyaan.</p>
+        </div>
+        <select id="admin-cat-filter" onchange="AdminApp.renderQuestions()" class="px-3.5 py-2 rounded-xl bg-black/40 border border-white/20 text-xs sm:text-sm text-white focus:outline-none">
+          <option value="deeptalk">💬 Deep Talk</option>
+          <option value="romantis">💕 Romantis</option>
+          <option value="aksi">💌 Tantangan Manis</option>
+          <option value="intim">🔥 Obrolan Intim (Premium)</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 mb-5">
+        <input id="admin-q-input" type="text" placeholder="Tulis pertanyaan baru untuk kategori terpilih..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-xs sm:text-sm text-white placeholder-rose-200/40 focus:outline-none focus:border-rose-300">
+        <button onclick="AdminApp.addQuestion()" class="px-5 py-2.5 rounded-xl bg-[#E299A8] text-[#2A0D19] font-extrabold text-xs sm:text-sm hover:opacity-90 transition">
+          + Tambah
+        </button>
+      </div>
+
+      <div id="admin-q-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+    </section>
+
+    <!-- TAB 2: HARGA & VOUCHER -->
+    <section id="tab-pricing" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card rounded-3xl p-5 sm:p-6">
+        <h2 class="text-base font-extrabold text-white mb-1">Harga Paket Premium</h2>
+        <p class="text-xs text-rose-200/70 mb-4">Atur nominal langganan yang ditampilkan di aplikasi.</p>
+
+        <div class="space-y-3 mb-4">
+          <div>
+            <label class="block text-xs font-semibold text-rose-200 mb-1">Paket Tahunan (Rp)</label>
+            <input id="price-yearly" type="number" class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-300">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-rose-200 mb-1">Paket Seumur Hidup (Rp)</label>
+            <input id="price-lifetime" type="number" class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white focus:outline-none focus:border-amber-300">
+          </div>
+        </div>
+        <button onclick="AdminApp.savePricing()" class="w-full py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-600 text-stone-950 font-extrabold text-xs sm:text-sm hover:opacity-95 transition">
+          Simpan Harga
+        </button>
+      </div>
+
+      <div class="card rounded-3xl p-5 sm:p-6">
+        <h2 class="text-base font-extrabold text-white mb-1">Kelola Kode Voucher</h2>
+        <p class="text-xs text-rose-200/70 mb-4">Tambahkan kode promo untuk membuka akses Premium gratis.</p>
+
+        <div class="flex gap-2 mb-4">
+          <input id="voucher-new-input" type="text" placeholder="Contoh: ROMANTIS2026"
+            class="flex-1 px-3.5 py-2 rounded-xl bg-black/30 border border-white/20 text-xs sm:text-sm text-white uppercase placeholder-rose-200/40 focus:outline-none focus:border-amber-300">
+          <button onclick="AdminApp.addVoucher()" class="px-4 py-2 rounded-xl bg-amber-400 text-stone-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition">
+            + Buat
+          </button>
+        </div>
+
+        <div id="voucher-list" class="space-y-2 max-h-52 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PENGGUNA & TRANSAKSI -->
+    <section id="tab-users" class="tab-panel hidden space-y-4">
+      <div class="card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Profil Pengguna (Browser Ini)</h2>
+            <p class="text-xs text-rose-200/70">Terbaca langsung dari penyimpanan lokal aplikasi <code class="text-amber-200">rasaCeritaWebAppV1</code>.</p>
+          </div>
+          <button onclick="AdminApp.toggleUserPremium()" id="btn-toggle-user-prem" class="px-4 py-2 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold hover:opacity-95 transition">
+            Aktifkan / Matikan Premium
+          </button>
+        </div>
+        <div id="admin-user-box" class="bg-black/25 border border-white/10 rounded-2xl p-4 text-xs sm:text-sm"></div>
+      </div>
+
+      <div class="card rounded-3xl p-5 sm:p-6">
+        <h2 class="text-base font-extrabold text-white mb-1">Riwayat Transaksi</h2>
+        <p class="text-xs text-rose-200/70 mb-4">Catatan pembayaran dari aplikasi utama di perangkat ini.</p>
+        <div id="admin-tx-list" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const APP_STORAGE_KEY = 'rasaCeritaWebAppV1';
+    const ADMIN_STORAGE_KEY = 'rasaCeritaAdminConfigV1';
+
+    const DEFAULT_QUESTIONS = {
+      deeptalk: [
+        "Apa hal kecil minggu ini yang diam-diam bikin kamu merasa lelah tapi belum sempat kamu ceritakan?",
+        "Di momen seperti apa kamu paling merasa didukung dan dimengerti olehku?",
+        "Apakah ada kekhawatiran soal masa depan kita yang akhir-akhir ini sering terlintas di pikiranmu?",
+        "Jika kita punya satu hari penuh tanpa tanggung jawab dan tanpa HP, hal apa yang paling ingin kamu lakukan bersamaku?",
+        "Menurutmu, hal apa dari komunikasi kita yang sudah sangat baik, dan apa yang masih bisa kita perbaiki pelan-pelan?"
+      ],
+      romantis: [
+        "Kapan terakhir kali kamu merasa benar-benar jatuh cinta lagi padaku?",
+        "Hal sederhana apa yang kulakukan yang paling sering bikin kamu tersenyum sendiri?",
+        "Momen atau kenangan mana dari perjalanan kita yang paling ingin kamu ulang kembali?",
+        "Jika harus menggambarkan hubungan kita dengan satu lagu, lagu apa yang paling cocok menurutmu?",
+        "Pujian seperti apa dariku yang paling bikin hati kamu terasa hangat?"
+      ],
+      aksi: [
+        "Peluk pasanganmu erat-erat selama 15 detik tanpa berbicara sepatah kata pun.",
+        "Tatap mata pasanganmu selama 10 detik, lalu ucapkan satu hal yang paling kamu syukuri darinya hari ini.",
+        "Berikan pijatan lembut di bahu atau punggung pasangan selama 1 menit.",
+        "Bisikkan 1 pujian paling jujur dan manis tepat di telinga pasanganmu.",
+        "Genggam tangan pasanganmu dan cium punggung tangannya sambil tersenyum."
+      ],
+      intim: [
+        "Sentuhan atau pelukan seperti apa dariku yang paling bikin kamu merasa tenang sekaligus diinginkan?",
+        "Momen kemesraan mana yang paling sering terlintas di pikiranmu dan ingin kita ulangi lagi?",
+        "Apa fantasi sederhana atau suasana romantis baru yang diam-diam ingin kamu coba bareng aku?",
+        "Bagian tubuhku yang mana yang paling kamu suka dan paling sering bikin kamu salah fokus?",
+        "Hal kecil apa yang biasanya kulakukan tanpa sadar, tapi menurutmu sangat menggoda atau romantis?",
+        "Kapan waktu favoritmu untuk kita berduaan tanpa gangguan HP atau pekerjaan?",
+        "Apa yang paling kamu rindukan dari momen-momen intim kita saat awal bersama dulu?",
+        "Menurutmu, bagaimana cara terbaik untuk memulai obrolan atau kode saat salah satu dari kita ingin dimanja?",
+        "Kalimat pujian atau bisikan seperti apa yang paling ingin kamu dengar dariku di atas ranjang?",
+        "Apakah ada batasan atau keinginan baru soal keintiman yang ingin kamu ceritakan dengan jujur malam ini?",
+        "Jika kita bisa mewujudkan satu fantasi seks paling liar malam ini tanpa rasa malu, skenario seperti apa yang ada di pikiranmu?",
+        "Apakah ada tempat baru atau suasana berbeda (seperti staycation, kamar mandi, atau di ruang lain) yang pernah kamu bayangkan untuk kita coba?",
+        "Skenario bermain peran (roleplay) atau gaya pakaian seperti apa yang diam-diam paling bikin kamu tergoda?",
+        "Dalam hubungan intim, hal baru apa yang paling ingin kamu eksplorasi bersama tapi selama ini masih ragu untuk mengatakannya?",
+        "Apakah kamu lebih suka momen intim yang penuh gairah dan cepat, atau yang pelan, lembut, dan penuh foreplay panjang?"
+      ]
+    };
+
+    const AdminApp = {
+      config: {
+        questions: DEFAULT_QUESTIONS,
+        prices: { yearly: 25000, lifetime: 49000 },
+        vouchers: ['PASUTRI18', 'RASAINTIM']
+      },
+      appData: {},
+
+      init() {
+        this.loadData();
+        this.renderStats();
+        this.renderQuestions();
+        this.renderPricing();
+        this.renderUsers();
+      },
+
+      loadData() {
+        try {
+          const savedAdmin = JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY) || 'null');
+          if (savedAdmin && savedAdmin.questions) {
+            this.config = savedAdmin;
+          }
+        } catch (_) {}
+
+        try {
+          this.appData = JSON.parse(localStorage.getItem(APP_STORAGE_KEY) || '{}');
+        } catch (_) {
+          this.appData = {};
+        }
+      },
+
+      saveConfig() {
+        try {
+          localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(this.config));
+        } catch (_) {}
+      },
+
+      toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(this._t);
+        this._t = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2500);
+      },
+
+      switchTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          if (btn.dataset.tab === tab) {
+            btn.className = 'tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#E299A8] text-[#2A0D19] transition';
+          } else {
+            btn.className = 'tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white/10 text-rose-100 hover:bg-white/15 transition';
+          }
+        });
+      },
+
+      renderStats() {
+        const totalQ = Object.values(this.config.questions).reduce((sum, arr) => sum + arr.length, 0);
+        document.getElementById('stat-questions').textContent = totalQ;
+        document.getElementById('stat-vouchers').textContent = this.config.vouchers.length;
+        const txCount = Array.isArray(this.appData.paymentHistory) ? this.appData.paymentHistory.length : 0;
+        document.getElementById('stat-tx').textContent = txCount;
+        document.getElementById('stat-premium').textContent = this.appData.isPremium ? '👑 Premium' : 'Free Plan';
+      },
+
+      renderQuestions() {
+        const cat = document.getElementById('admin-cat-filter').value;
+        const list = this.config.questions[cat] || [];
+        const wrap = document.getElementById('admin-q-list');
+        if (list.length === 0) {
+          wrap.innerHTML = '<p class="text-xs text-rose-200/50 text-center py-6">Belum ada pertanyaan di kategori ini.</p>';
+          return;
+        }
+        wrap.innerHTML = list.map((q, idx) => `
+          <div class="flex items-start justify-between gap-3 bg-white/5 border border-white/10 rounded-xl p-3.5">
+            <div class="text-xs sm:text-sm text-white leading-relaxed"><span class="text-rose-300 font-bold mr-1.5">${idx + 1}.</span>${q}</div>
+            <button onclick="AdminApp.deleteQuestion('${cat}', ${idx})" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-500/20 text-red-200 text-[11px] font-bold hover:bg-red-500/35 transition">
+              Hapus
+            </button>
+          </div>
+        `).join('');
+      },
+
+      addQuestion() {
+        const cat = document.getElementById('admin-cat-filter').value;
+        const input = document.getElementById('admin-q-input');
+        const val = input.value.trim();
+        if (!val) {
+          this.toast('Tulis pertanyaan terlebih dahulu.');
+          return;
+        }
+        this.config.questions[cat].unshift(val);
+        input.value = '';
+        this.saveConfig();
+        this.renderStats();
+        this.renderQuestions();
+        this.toast('Pertanyaan berhasil ditambahkan!');
+      },
+
+      deleteQuestion(cat, idx) {
+        this.config.questions[cat].splice(idx, 1);
+        this.saveConfig();
+        this.renderStats();
+        this.renderQuestions();
+        this.toast('Pertanyaan dihapus.');
+      },
+
+      renderPricing() {
+        document.getElementById('price-yearly').value = this.config.prices.yearly;
+        document.getElementById('price-lifetime').value = this.config.prices.lifetime;
+
+        const wrap = document.getElementById('voucher-list');
+        if (this.config.vouchers.length === 0) {
+          wrap.innerHTML = '<p class="text-xs text-rose-200/50 text-center py-4">Belum ada kode voucher.</p>';
+          return;
+        }
+        wrap.innerHTML = this.config.vouchers.map((code, i) => `
+          <div class="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
+            <span class="text-xs sm:text-sm font-extrabold text-amber-200 tracking-wide">${code}</span>
+            <button onclick="AdminApp.deleteVoucher(${i})" class="text-red-300 hover:text-red-200 text-xs font-bold">Hapus</button>
+          </div>
+        `).join('');
+      },
+
+      savePricing() {
+        const yearly = parseInt(document.getElementById('price-yearly').value, 10) || 25000;
+        const lifetime = parseInt(document.getElementById('price-lifetime').value, 10) || 49000;
+        this.config.prices = { yearly, lifetime };
+        this.saveConfig();
+        this.toast('Harga paket berhasil disimpan!');
+      },
+
+      addVoucher() {
+        const input = document.getElementById('voucher-new-input');
+        const code = input.value.trim().toUpperCase();
+        if (!code) {
+          this.toast('Masukkan kode voucher.');
+          return;
+        }
+        if (this.config.vouchers.includes(code)) {
+          this.toast('Kode voucher sudah ada.');
+          return;
+        }
+        this.config.vouchers.unshift(code);
+        input.value = '';
+        this.saveConfig();
+        this.renderStats();
+        this.renderPricing();
+        this.toast(`Voucher ${code} ditambahkan!`);
+      },
+
+      deleteVoucher(idx) {
+        this.config.vouchers.splice(idx, 1);
+        this.saveConfig();
+        this.renderStats();
+        this.renderPricing();
+        this.toast('Voucher dihapus.');
+      },
+
+      renderUsers() {
+        const userBox = document.getElementById('admin-user-box');
+        const p = this.appData.userProfile;
+        if (!p) {
+          userBox.innerHTML = '<p class="text-rose-200/70">Belum ada profil pengguna yang masuk di browser ini. Buka <b>index.html</b> dan isi form masuk terlebih dahulu.</p>';
+        } else {
+          userBox.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-rose-50">
+              <div><span class="text-rose-200/70">Email:</span> <b>${p.email}</b></div>
+              <div><span class="text-rose-200/70">Status Hubungan:</span> <b>${p.status === 'nikah' ? '💍 Menikah' : '💕 Pacaran'}</b></div>
+              <div><span class="text-rose-200/70">Nama Pengguna:</span> <b>${p.userName}</b></div>
+              <div><span class="text-rose-200/70">Nama Pasangan:</span> <b>${p.partnerName}</b></div>
+              <div><span class="text-rose-200/70">Streak:</span> <b>${this.appData.streak || 1} Malam</b></div>
+              <div><span class="text-rose-200/70">Status Paket:</span> <b>${this.appData.isPremium ? '👑 Premium Aktif' : 'Free Plan'}</b></div>
+            </div>
+          `;
+        }
+
+        const txWrap = document.getElementById('admin-tx-list');
+        const hist = Array.isArray(this.appData.paymentHistory) ? this.appData.paymentHistory : [];
+        if (hist.length === 0) {
+          txWrap.innerHTML = '<p class="text-xs text-rose-200/50 text-center py-4">Belum ada riwayat transaksi di browser ini.</p>';
+        } else {
+          txWrap.innerHTML = hist.map((tx) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl p-3">
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-white">${tx.plan} • ${tx.method}</div>
+                <div class="text-[11px] text-rose-200/70">${tx.date} • ID: ${tx.id}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs sm:text-sm font-extrabold text-amber-200">Rp${(tx.amount || 0).toLocaleString('id-ID')}</div>
+                <div class="text-[10px] text-emerald-300 font-semibold">${tx.status}</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      },
+
+      toggleUserPremium() {
+        this.appData.isPremium = !this.appData.isPremium;
+        try {
+          localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(this.appData));
+        } catch (_) {}
+        this.renderStats();
+        this.renderUsers();
+        this.toast(this.appData.isPremium ? 'Status Premium diaktifkan!' : 'Status Premium dinonaktifkan.');
+      },
+
+      exportConfig() {
+        const blob = new Blob([JSON.stringify(this.config, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'rasa-cerita-config.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast('File rasa-cerita-config.json berhasil diunduh!');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => AdminApp.init());
+  </script>
+</body>
+</html>
+
+```
